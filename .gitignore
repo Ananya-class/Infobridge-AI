@@ -4,3 +4,5 @@ __pycache__/
 qdrant_data/
 *.db
 .ipynb_checkpoints/
+cloudflared*.deb*
+ollama.log
