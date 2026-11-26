@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InfoBridge AI — Personal Multimodal RAG & AI Search</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-canvas: #F8FAFC;
+      --bg-surface: #FFFFFF;
+      --bg-sidebar: #F1F5F9;
+      --primary: #1D4ED8;
+      --primary-hover: #1E40AF;
+      --primary-soft: #EFF6FF;
+      --text-main: #0F172A;
+      --text-muted: #475569;
+      --border: #E2E8F0;
+      --emerald-soft: #ECFDF5;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+    body { background: var(--bg-canvas); color: var(--text-main); height: 100vh; overflow: hidden; }
+    .auth-overlay { position: fixed; inset: 0; background: var(--bg-canvas); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 20px; overflow-y: auto; }
+    .auth-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 16px; width: 100%; max-width: 460px; padding: 26px; box-shadow: 0 10px 25px rgba(15,23,42,0.06); }
+    .brand-lockup { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .brand-title { font-size: 20px; font-weight: 700; }
+    .brand-title span { color: var(--primary); }
+    .auth-tabs { display: flex; gap: 8px; margin: 14px 0; background: var(--bg-sidebar); padding: 4px; border-radius: 10px; }
+    .auth-tab { flex: 1; padding: 8px; border: none; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; background: transparent; color: var(--text-muted); }
+    .auth-tab.active { background: var(--bg-surface); color: var(--primary); }
+    .field { margin-bottom: 11px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; }
+    .field input, .field textarea, .field select { width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 13px; outline: none; background: #fff; }
+    .btn-primary { padding: 10px 16px; background: var(--primary); color: #fff; border: none; border-radius: 10px; font-weight: 600; font-size: 13px; cursor: pointer; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-outline { padding: 8px 12px; background: var(--primary-soft); color: var(--primary); border: 1px solid #BFDBFE; border-radius: 10px; font-weight: 600; font-size: 12px; cursor: pointer; }
+    .app-shell { display: flex; height: 100vh; }
+    .sidebar { width: 250px; background: var(--bg-sidebar); border-right: 1px solid var(--border); display: flex; flex-direction: column; justify-content: space-between; padding: 18px 12px; }
+    .sidebar-logo { display: flex; flex-direction: column; align-items: center; padding: 6px 0 18px; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 500; color: var(--text-muted); cursor: pointer; margin-bottom: 4px; border: none; background: transparent; width: 100%; text-align: left; }
+    .nav-item.active { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+    .profile-box { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0; }
+    .main-area { flex: 1; display: flex; flex-direction: column; overflow-y: auto; }
+    .topbar { background: var(--bg-surface); border-bottom: 1px solid var(--border); padding: 10px 22px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .session-pill { display: flex; align-items: center; gap: 6px; background: var(--primary-soft); border: 1px solid #BFDBFE; padding: 6px 12px; border-radius: 999px; font-size: 12px; color: var(--primary); font-weight: 600; }
+    .session-select { border: none; background: transparent; color: var(--primary); font-weight: 600; font-size: 12px; outline: none; }
+    .container { max-width: 1020px; width: 100%; margin: 0 auto; padding: 24px; }
+    h1.hero { font-size: 26px; font-weight: 700; margin-bottom: 4px; }
+    h1.hero span { color: var(--primary); }
+    .subtitle { color: var(--text-muted); font-size: 13px; margin-bottom: 18px; }
+    .card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+    .mode-tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--border); margin-bottom: 14px; flex-wrap: wrap; }
+    .mode-tab { padding: 8px 4px; border: none; background: transparent; font-size: 13px; font-weight: 600; color: var(--text-muted); cursor: pointer; border-bottom: 2px solid transparent; }
+    .mode-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .input-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .input-row input[type="text"], .input-row textarea { flex: 1; min-width: 200px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 13px; }
+    .badge-ok { display: inline-flex; align-items: center; gap: 6px; background: var(--emerald-soft); color: #065F46; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; margin-bottom: 8px; }
+    .qa-item { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-top: 10px; background: var(--bg-canvas); }
+    .qa-q { font-weight: 600; font-size: 13px; color: var(--primary); margin-bottom: 6px; }
+    .qa-a { font-size: 13px; line-height: 1.55; white-space: pre-line; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th { text-align: left; padding: 9px 10px; background: var(--bg-sidebar); color: var(--text-muted); border-bottom: 1px solid var(--border); }
+    td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .tag { display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 600; background: var(--primary-soft); color: var(--primary); }
+    .chat-box { height: 340px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+    .msg { max-width: 82%; padding: 11px 14px; border-radius: 12px; font-size: 13px; line-height: 1.55; white-space: pre-line; }
+    .msg.user { align-self: flex-end; background: var(--primary); color: #fff; }
+    .msg.ai { align-self: flex-start; background: var(--bg-sidebar); border: 1px solid var(--border); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="authScreen" class="auth-overlay">
+    <div class="auth-card">
+      <div class="brand-lockup">
+        <svg width="32" height="22" viewBox="0 0 64 44" fill="none">
+          <path d="M6 36C6 19.4315 17.6406 6 32 6C46.3594 6 58 19.4315 58 36" stroke="#1D4ED8" stroke-width="7" stroke-linecap="round"/>
+          <path d="M16 36C16 25.5066 23.1634 17 32 17C40.8366 17 48 25.5066 48 36" stroke="#60A5FA" stroke-width="5" stroke-linecap="round"/>
+        </svg>
+        <div class="brand-title">InfoBridge <span>AI</span></div>
+      </div>
+      <p style="font-size:12px;color:var(--text-muted);">Paste your FastAPI Backend Tunnel URL (port 8006), then sign in or create an account.</p>
+
+      <div class="field" style="margin-top:12px;">
+        <label>FastAPI Backend Tunnel URL</label>
+        <input id="authApiInput" type="text" placeholder="https://your-backend-tunnel.trycloudflare.com" oninput="syncApiInputs(this.value)" />
+      </div>
+
+      <div class="auth-tabs">
+        <button id="tabLogin" class="auth-tab active" onclick="switchAuthTab('login')">Sign In</button>
+        <button id="tabSignup" class="auth-tab" onclick="switchAuthTab('signup')">Create Account</button>
+      </div>
+
+      <div id="signupFields" class="hidden">
+        <div class="field"><label>Full Name</label><input id="authName" type="text" placeholder="Your full name" /></div>
+        <div class="field"><label>Role</label><input id="authRole" type="text" placeholder="Student / AI Researcher" /></div>
+        <div class="field"><label>Organization</label><input id="authOrg" type="text" placeholder="College or company" /></div>
+        <div class="field"><label>Bio</label><input id="authBio" type="text" placeholder="Short bio" /></div>
+      </div>
+      <div class="field"><label>Email</label><input id="authEmail" type="email" value="ananya@infobridge.ai" /></div>
+      <div class="field"><label>Password</label><input id="authPass" type="password" value="demo1234" /></div>
+
+      <button class="btn-primary" style="width:100%;" onclick="submitAuth()">Enter Workspace</button>
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button class="btn-outline" style="flex:1;" onclick="quickDemo('ananya@infobridge.ai')">Demo: Ananya</button>
+        <button class="btn-outline" style="flex:1;" onclick="quickDemo('purvika@infobridge.ai')">Demo: Purvika</button>
+      </div>
+      <p id="authError" style="color:#DC2626;font-size:12px;margin-top:8px;word-break:break-word;"></p>
+    </div>
+  </div>
+
+  <div id="appShell" class="app-shell hidden">
+    <aside class="sidebar">
+      <div>
+        <div class="sidebar-logo">
+          <div class="brand-title">InfoBridge <span>AI</span></div>
+        </div>
+        <button class="nav-item active" onclick="showView('home', this)">📄 PDF, Repo & Q&A</button>
+        <button class="nav-item" onclick="showView('github', this)">🐙 GitHub Repo Explorer</button>
+        <button class="nav-item" onclick="showView('aisearch', this)">✨ AI Search (Gemini / Ollama)</button>
+        <button class="nav-item" onclick="showView('chat', this)">💬 Full RAG Chat</button>
+        <button class="nav-item" onclick="showView('vectordb', this)">🗄️ Vector DB</button>
+        <button class="nav-item" onclick="showView('sessions', this)">🕒 Sessions</button>
+        <button class="nav-item" onclick="showView('profile', this)">👤 Profile</button>
+      </div>
+
+      <div class="profile-box" onclick="showView('profile')">
+        <div id="sidebarAvatar" class="avatar">A</div>
+        <div style="min-width:0;">
+          <div id="sidebarName" style="font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Ananya Pantula</div>
+          <div id="sidebarWorkspace" style="font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Personal Vault</div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div class="session-pill">
+            <span>Session:</span>
+            <select id="sessionDropdown" class="session-select" onchange="onSessionChange()"></select>
+          </div>
+          <button onclick="createNewSession()" class="btn-outline">+ New Session</button>
+          <label style="font-size:12px;color:var(--text-muted);display:flex;align-items:center;gap:4px;">
+            <input type="checkbox" id="githubModeToggle" onchange="renderSessions()" /> Query GitHub Repo
+          </label>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:8px;">
+          <input id="apiBaseInput" type="text" placeholder="Backend URL (https://....trycloudflare.com)" oninput="syncApiInputs(this.value)" style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;font-size:12px;width:260px;" />
+          <button onclick="logout()" style="padding:6px 10px;border-radius:8px;border:1px solid #FECACA;background:#FEF2F2;color:#B91C1C;font-size:12px;font-weight:600;cursor:pointer;">Logout</button>
+        </div>
+      </header>
+
+      <!-- HOME: PDF / IMAGE / GITHUB INGEST + Q&A -->
+      <section id="view-home" class="container">
+        <h1 class="hero">Welcome to InfoBridge <span>AI</span></h1>
+        <p class="subtitle">Index PDFs, images, or GitHub repositories into Qdrant and ask grounded questions.</p>
+
+        <div class="card">
+          <div class="mode-tabs">
+            <button id="mTabPdf" class="mode-tab active" onclick="setTab('pdf')">📄 Upload PDF / Doc</button>
+            <button id="mTabImg" class="mode-tab" onclick="setTab('img')">🖼️ Image to Text</button>
+            <button id="mTabGh" class="mode-tab" onclick="setTab('gh')">🐙 GitHub Repo</button>
+          </div>
+
+          <div id="panelPdf">
+            <div class="input-row">
+              <input type="file" id="pdfFileInput" accept=".pdf,.txt,.csv,.md" style="flex:1;padding:9px;border:1px solid var(--border);border-radius:10px;" />
+              <button class="btn-primary" onclick="uploadFile('pdfFileInput')">✨ Index PDF</button>
+            </div>
+          </div>
+
+          <div id="panelImg" class="hidden">
+            <div class="input-row">
+              <input type="file" id="imgFileInput" accept=".png,.jpg,.jpeg,.webp" style="flex:1;padding:9px;border:1px solid var(--border);border-radius:10px;" />
+              <button class="btn-primary" onclick="uploadFile('imgFileInput')">✨ Index Image</button>
+            </div>
+          </div>
+
+          <div id="panelGh" class="hidden">
+            <div class="input-row">
+              <input type="text" id="ghHomeUrlInput" placeholder="https://github.com/owner/repo" />
+              <input type="text" id="ghHomeBranchInput" value="main" placeholder="Branch" style="max-width:110px;" />
+              <button class="btn-primary" onclick="ingestGithubFrom('ghHomeUrlInput', 'ghHomeBranchInput')">✨ Index Repo</button>
+            </div>
+          </div>
+
+          <div id="ingestStatus" style="margin-top:10px;font-size:12px;color:#065F46;font-weight:500;"></div>
+        </div>
+
+        <div class="card">
+          <div class="badge-ok">✓ Ask Questions About Indexed PDFs / Repos</div>
+          <p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">
+            Active Session: <strong id="activeSessionLabel">-</strong> • Collection: <code id="activeCollectionLabel">-</code>
+          </p>
+          <div class="input-row">
+            <textarea id="pdfQueryInput" rows="2" placeholder="Ask one or multiple questions about your uploaded PDF or indexed GitHub repo..." onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); askPdfQuestion(); }"></textarea>
+            <button class="btn-primary" onclick="askPdfQuestion()">Ask Now</button>
+          </div>
+          <div id="pdfQaList"></div>
+        </div>
+      </section>
+
+      <!-- DEDICATED GITHUB REPOSITORY VIEW -->
+      <section id="view-github" class="container hidden">
+        <h1 class="hero">GitHub <span>Repository RAG</span></h1>
+        <p class="subtitle">Clone a repository, embed source files (.py, .js, .ts, .java, .md, etc.) into Qdrant, and ask code questions.</p>
+
+        <div class="card">
+          <div class="input-row" style="margin-bottom:10px;">
+            <input type="text" id="ghPageUrlInput" placeholder="https://github.com/tiangolo/fastapi or owner/repo" />
+            <input type="text" id="ghPageBranchInput" value="main" placeholder="Branch (e.g. main)" style="max-width:130px;" />
+            <button class="btn-primary" onclick="ingestGithubFrom('ghPageUrlInput', 'ghPageBranchInput', true)">Index Repository</button>
+          </div>
+          <div id="ghRepoMeta" style="font-size:12px;color:var(--text-muted);"></div>
+          <div id="ghReadmeBox" class="qa-item hidden">
+            <div class="qa-q">README Preview</div>
+            <div id="ghReadmeText" class="qa-a"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="badge-ok">✓ Ask Questions About the Repository</div>
+          <div class="input-row">
+            <input type="text" id="ghQuestionInput" placeholder="e.g., How are routes defined, what dependencies are used, or how does main.py work?" onkeydown="if(event.key==='Enter') askRepoQuestion()" />
+            <button class="btn-primary" onclick="askRepoQuestion()">Ask Repo</button>
+          </div>
+          <div id="ghQaList"></div>
+        </div>
+      </section>
+
+      <!-- AI SEARCH (GEMINI OR OLLAMA) -->
+      <section id="view-aisearch" class="container hidden">
+        <h1 class="hero">General <span>AI Search</span></h1>
+        <p class="subtitle">Ask open-ended questions like ChatGPT or Gemini using Gemini API or Ollama.</p>
+
+        <div class="card">
+          <div class="input-row" style="margin-bottom:12px;">
+            <label style="font-size:12px;font-weight:600;">Provider:</label>
+            <select id="aiProviderSelect" onchange="toggleOllamaInputs()" style="max-width:230px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:12px;">
+              <option value="gemini">Gemini API (gemini-2.5-flash)</option>
+              <option value="ollama">Ollama (llama3.2)</option>
+            </select>
+            <input id="ollamaModelInput" type="text" value="llama3.2" placeholder="Ollama model" class="hidden" style="max-width:140px;" />
+            <input id="ollamaUrlInput" type="text" value="http://127.0.0.1:11434" placeholder="Ollama URL" class="hidden" style="max-width:210px;" />
+          </div>
+
+          <div class="input-row">
+            <input id="aiSearchInput" type="text" placeholder="Ask anything..." onkeydown="if(event.key==='Enter') runAiSearch()" />
+            <button class="btn-primary" onclick="runAiSearch()">Search</button>
+          </div>
+          <div id="aiSearchResult" class="qa-item hidden">
+            <div id="aiSearchMeta" class="qa-q"></div>
+            <div id="aiSearchAnswer" class="qa-a"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FULL RAG CHAT -->
+      <section id="view-chat" class="container hidden">
+        <h1 class="hero" style="font-size:22px;">Multimodal <span>RAG Chat</span></h1>
+        <div class="card">
+          <div id="chatMessages" class="chat-box">
+            <div class="msg ai">Ask any question about the PDFs, images, or GitHub code in your active session.</div>
+          </div>
+          <div class="input-row">
+            <input type="text" id="chatInput" placeholder="Type your question..." onkeydown="if(event.key==='Enter') sendChat()" />
+            <button class="btn-primary" onclick="sendChat()">Send</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VECTOR DB -->
+      <section id="view-vectordb" class="container hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h1 class="hero" style="font-size:22px;">Qdrant <span>Vector DB</span></h1>
+          <div style="display:flex;gap:8px;">
+            <select id="dbScopeSelect" onchange="loadVectorDB()" style="padding:7px 10px;border:1px solid var(--border);border-radius:8px;font-size:12px;">
+              <option value="user">My Profile</option>
+              <option value="all">All Users</option>
+            </select>
+            <button class="btn-primary" onclick="loadVectorDB()">↻ Refresh</button>
+          </div>
+        </div>
+        <div id="collectionStats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:14px;"></div>
+        <div class="card" style="padding:0;overflow:hidden;">
+          <table>
+            <thead><tr><th>ID</th><th>Collection</th><th>Source</th><th>Type</th><th>Chunk Preview</th></tr></thead>
+            <tbody id="vectorTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SESSIONS -->
+      <section id="view-sessions" class="container hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h1 class="hero" style="font-size:22px;">Your <span>Sessions</span></h1>
+          <button class="btn-primary" onclick="createNewSession()">+ New Session</button>
+        </div>
+        <div id="sessionsGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;"></div>
+      </section>
+
+      <!-- PROFILE -->
+      <section id="view-profile" class="container hidden">
+        <h1 class="hero" style="font-size:22px;">User <span>Profile</span></h1>
+        <div class="card">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
+            <div id="profileAvatarLg" class="avatar">A</div>
+            <div>
+              <div id="profileEmailDisplay" style="font-size:13px;font-weight:600;"></div>
+              <div id="profileIdDisplay" style="font-size:11px;color:var(--text-muted);"></div>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div class="field"><label>Name</label><input id="profName" type="text" /></div>
+            <div class="field"><label>Role</label><input id="profRole" type="text" /></div>
+            <div class="field"><label>Organization</label><input id="profOrg" type="text" /></div>
+            <div class="field"><label>Vault Name</label><input id="profVault" type="text" /></div>
+          </div>
+          <div class="field"><label>Bio</label><textarea id="profBio" rows="2"></textarea></div>
+          <button class="btn-primary" onclick="saveProfile()">Save Profile</button>
+          <span id="profileStatus" style="margin-left:10px;font-size:12px;color:#059669;font-weight:600;"></span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    let authMode = 'login', currentUser = null, userSessions = [], activeSessionId = '', aiSearchHistory = [];
+
+    function syncApiInputs(val) {
+      const cleaned = (val || '').trim().replace(/\/$/, '');
+      localStorage.setItem('infobridge_api_base', cleaned);
+      document.getElementById('authApiInput').value = cleaned;
+      document.getElementById('apiBaseInput').value = cleaned;
+    }
+
+    (function initSavedUrl() {
+      const saved = localStorage.getItem('infobridge_api_base') || '';
+      document.getElementById('authApiInput').value = saved;
+      document.getElementById('apiBaseInput').value = saved;
+    })();
+
+    function apiBase() {
+      const url = (document.getElementById('authApiInput').value || document.getElementById('apiBaseInput').value || '').trim().replace(/\/$/, '');
+      if (!url || url === window.location.origin) {
+        throw new Error('Please paste your FastAPI Backend URL (https://....trycloudflare.com).');
+      }
+      return url;
+    }
+
+    async function postJson(path, body) {
+      const res = await fetch(`${apiBase()}${path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const text = await res.text();
+      let data;
+      try { data = JSON.parse(text); } catch { throw new Error(`Non-JSON response (${res.status}) from backend.`); }
+      if (!res.ok) throw new Error(data.detail || `Request failed (${res.status})`);
+      return data;
+    }
+
+    const currentCollectionName = () => `u_${currentUser.id}__${activeSessionId}${document.getElementById('githubModeToggle').checked ? '_github' : ''}`;
+
+    function switchAuthTab(mode) {
+      authMode = mode;
+      document.getElementById('tabLogin').classList.toggle('active', mode === 'login');
+      document.getElementById('tabSignup').classList.toggle('active', mode === 'signup');
+      document.getElementById('signupFields').classList.toggle('hidden', mode === 'login');
+    }
+
+    function quickDemo(email) {
+      switchAuthTab('login');
+      document.getElementById('authEmail').value = email;
+      document.getElementById('authPass').value = 'demo1234';
+      submitAuth();
+    }
+
+    async function submitAuth() {
+      const email = document.getElementById('authEmail').value;
+      const password = document.getElementById('authPass').value;
+      const errEl = document.getElementById('authError');
+      errEl.textContent = '';
+      try {
+        const endpoint = authMode === 'login' ? '/auth/login' : '/auth/signup';
+        const body = authMode === 'login'
+          ? { email, password }
+          : {
+              name: document.getElementById('authName').value || 'New User',
+              email, password,
+              role: document.getElementById('authRole').value || 'Student / Researcher',
+              organization: document.getElementById('authOrg').value || 'Personal Workspace',
+              bio: document.getElementById('authBio').value || ''
+            };
+        const data = await postJson(endpoint, body);
+        enterWorkspace(data.user, data.sessions);
+      } catch (e) { errEl.textContent = e.message; }
+    }
+
+    function syncProfileUI() {
+      const init = (currentUser.name || 'U')[0].toUpperCase();
+      document.getElementById('sidebarAvatar').textContent = init;
+      document.getElementById('profileAvatarLg').textContent = init;
+      document.getElementById('sidebarName').textContent = currentUser.name;
+      document.getElementById('sidebarWorkspace').textContent = currentUser.workspace_name;
+      document.getElementById('profileEmailDisplay').textContent = currentUser.email;
+      document.getElementById('profileIdDisplay').textContent = currentUser.id;
+      document.getElementById('profName').value = currentUser.name || '';
+      document.getElementById('profRole').value = currentUser.role || '';
+      document.getElementById('profOrg').value = currentUser.organization || '';
+      document.getElementById('profVault').value = currentUser.workspace_name || '';
+      document.getElementById('profBio').value = currentUser.bio || '';
+    }
+
+    async function saveProfile() {
+      const res = await fetch(`${apiBase()}/profile/${currentUser.id}`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: document.getElementById('profName').value,
+          role: document.getElementById('profRole').value,
+          organization: document.getElementById('profOrg').value,
+          workspace_name: document.getElementById('profVault').value,
+          bio: document.getElementById('profBio').value,
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.user) { currentUser = data.user; syncProfileUI(); document.getElementById('profileStatus').textContent = '✓ Saved'; }
+    }
+
+    function enterWorkspace(user, sessions) {
+      currentUser = user;
+      userSessions = sessions || [];
+      activeSessionId = userSessions.length ? userSessions[0].session_id : `sess_${user.id}_01`;
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      syncProfileUI();
+      renderSessions();
+      loadVectorDB();
+    }
+
+    function logout() {
+      currentUser = null;
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('authScreen').classList.remove('hidden');
+    }
+
+    function showView(view, btn) {
+      ['home', 'github', 'aisearch', 'chat', 'vectordb', 'sessions', 'profile'].forEach(v => document.getElementById(`view-${v}`).classList.add('hidden'));
+      document.getElementById(`view-${view}`).classList.remove('hidden');
+      if (btn) { document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active')); btn.classList.add('active'); }
+      if (view === 'github') {
+        document.getElementById('githubModeToggle').checked = true;
+        renderSessions();
+      }
+      if (view === 'vectordb') loadVectorDB();
+      if (view === 'sessions') renderSessions();
+      if (view === 'profile') syncProfileUI();
+    }
+
+    function setTab(tab) {
+      ['panelPdf', 'panelImg', 'panelGh'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      ['mTabPdf', 'mTabImg', 'mTabGh'].forEach(id => document.getElementById(id).classList.remove('active'));
+      if (tab === 'pdf') { document.getElementById('panelPdf').classList.remove('hidden'); document.getElementById('mTabPdf').classList.add('active'); }
+      if (tab === 'img') { document.getElementById('panelImg').classList.remove('hidden'); document.getElementById('mTabImg').classList.add('active'); }
+      if (tab === 'gh') { document.getElementById('panelGh').classList.remove('hidden'); document.getElementById('mTabGh').classList.add('active'); }
+    }
+
+    function renderSessions() {
+      const dd = document.getElementById('sessionDropdown');
+      dd.innerHTML = '';
+      userSessions.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.session_id;
+        opt.textContent = `${s.title} (${s.session_id})`;
+        dd.appendChild(opt);
+      });
+      if (userSessions.length && !userSessions.some(s => s.session_id === activeSessionId)) activeSessionId = userSessions[0].session_id;
+      dd.value = activeSessionId;
+      document.getElementById('activeSessionLabel').textContent = activeSessionId;
+      document.getElementById('activeCollectionLabel').textContent = currentCollectionName();
+
+      document.getElementById('sessionsGrid').innerHTML = userSessions.map(s => `
+        <div class="card" style="margin:0;border:${s.session_id === activeSessionId ? '2px solid var(--primary)' : '1px solid var(--border)'};">
+          <span class="tag">${s.mode}</span>
+          <div style="font-weight:700;font-size:14px;margin:8px 0 4px;">${s.title}</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-bottom:10px;">ID: <code>${s.session_id}</code></div>
+          <button class="btn-outline" style="width:100%;" onclick="activeSessionId='${s.session_id}';renderSessions();showView('home')">Select Session</button>
+        </div>
+      `).join('');
+    }
+
+    function onSessionChange() { activeSessionId = document.getElementById('sessionDropdown').value; renderSessions(); }
+
+    async function createNewSession() {
+      const title = prompt('New session title:', 'PDF & Repo Session');
+      if (!title) return;
+      const sid = 'sess_' + Math.random().toString(36).substring(2, 8);
+      const data = await postJson('/sessions', { user_id: currentUser.id, session_id: sid, title, mode: 'PDF + Multimodal RAG' });
+      userSessions = data.sessions;
+      activeSessionId = sid;
+      renderSessions();
+    }
+
+    async function uploadFile(inputId) {
+      const input = document.getElementById(inputId);
+      if (!input.files.length) return alert('Choose a file first.');
+      const fd = new FormData();
+      fd.append('file', input.files[0]);
+      fd.append('session_id', activeSessionId);
+      fd.append('user_id', currentUser.id);
+      document.getElementById('ingestStatus').textContent = 'Indexing into Qdrant...';
+      const res = await fetch(`${apiBase()}/upload`, { method: 'POST', body: fd });
+      const data = await res.json();
+      document.getElementById('ingestStatus').textContent = `✓ Indexed "${data.filename}" (${data.chunks} chunks) into ${data.collection}. You can now ask questions below!`;
+      loadVectorDB();
+    }
+
+    async function ingestGithubFrom(urlId, branchId, showReadmeOnPage = false) {
+      const repo_url = document.getElementById(urlId).value.trim();
+      const branch = (document.getElementById(branchId)?.value || 'main').trim() || 'main';
+      if (!repo_url) return alert('Enter a GitHub repository URL or owner/repo.');
+      document.getElementById('ingestStatus').textContent = 'Cloning & indexing GitHub repo...';
+      if (showReadmeOnPage) document.getElementById('ghRepoMeta').textContent = 'Cloning & indexing repository...';
+
+      try {
+        const data = await postJson('/ingest-github', { repo_url, branch, session_id: activeSessionId, user_id: currentUser.id });
+        const msg = `✓ Indexed ${data.files_indexed} files (${data.chunks} chunks) from ${data.repo} into ${data.collection}.`;
+        document.getElementById('ingestStatus').textContent = msg;
+        document.getElementById('githubModeToggle').checked = true;
+        renderSessions();
+        loadVectorDB();
+        if (showReadmeOnPage) {
+          document.getElementById('ghRepoMeta').textContent = msg;
+          if (data.readme_preview) {
+            document.getElementById('ghReadmeBox').classList.remove('hidden');
+            document.getElementById('ghReadmeText').textContent = data.readme_preview;
+          }
+        }
+      } catch (e) {
+        document.getElementById('ingestStatus').textContent = `Error: ${e.message}`;
+        if (showReadmeOnPage) document.getElementById('ghRepoMeta').textContent = `Error: ${e.message}`;
+      }
+    }
+
+    async function askPdfQuestion() {
+      const input = document.getElementById('pdfQueryInput');
+      const query = input.value.trim();
+      if (!query) return;
+      input.value = '';
+      const list = document.getElementById('pdfQaList');
+      const itemId = 'qa_' + Date.now();
+      list.insertAdjacentHTML('afterbegin', `<div id="${itemId}" class="qa-item"><div class="qa-q">Q: ${query}</div><div class="qa-a">Searching vectors and generating answer...</div></div>`);
+
+      try {
+        const data = await postJson('/respond', {
+          query,
+          session_id: activeSessionId,
+          user_id: currentUser.id,
+          github_mode: document.getElementById('githubModeToggle').checked
+        });
+        const reply = data.response || data.detail || 'No response returned.';
+        const srcs = (data.sources || []).map(s => s.source).join(', ');
+        document.getElementById(itemId).innerHTML = `<div class="qa-q">Q: ${query}</div><div class="qa-a">${reply}</div>${srcs ? `<div style="margin-top:6px;font-size:11px;color:var(--text-muted);">Sources: ${srcs}</div>` : ''}`;
+      } catch (e) {
+        document.getElementById(itemId).innerHTML = `<div class="qa-q">Q: ${query}</div><div class="qa-a" style="color:#B91C1C;">Error: ${e.message}</div>`;
+      }
+    }
+
+    async function askRepoQuestion() {
+      const input = document.getElementById('ghQuestionInput');
+      const query = input.value.trim();
+      if (!query) return;
+      input.value = '';
+      const list = document.getElementById('ghQaList');
+      const itemId = 'ghqa_' + Date.now();
+      list.insertAdjacentHTML('afterbegin', `<div id="${itemId}" class="qa-item"><div class="qa-q">Repo Q: ${query}</div><div class="qa-a">Searching repository vectors...</div></div>`);
+
+      try {
+        const data = await postJson('/respond', {
+          query,
+          session_id: activeSessionId,
+          user_id: currentUser.id,
+          github_mode: true
+        });
+        const reply = data.response || data.detail || 'No response returned.';
+        const srcs = (data.sources || []).map(s => s.source).join(', ');
+        document.getElementById(itemId).innerHTML = `<div class="qa-q">Repo Q: ${query}</div><div class="qa-a">${reply}</div>${srcs ? `<div style="margin-top:6px;font-size:11px;color:var(--text-muted);">Files: ${srcs}</div>` : ''}`;
+      } catch (e) {
+        document.getElementById(itemId).innerHTML = `<div class="qa-q">Repo Q: ${query}</div><div class="qa-a" style="color:#B91C1C;">Error: ${e.message}</div>`;
+      }
+    }
+
+    function toggleOllamaInputs() {
+      const isOllama = document.getElementById('aiProviderSelect').value === 'ollama';
+      document.getElementById('ollamaModelInput').classList.toggle('hidden', !isOllama);
+      document.getElementById('ollamaUrlInput').classList.toggle('hidden', !isOllama);
+    }
+
+    async function runAiSearch() {
+      const input = document.getElementById('aiSearchInput');
+      const query = input.value.trim();
+      if (!query) return;
+      input.value = '';
+      const provider = document.getElementById('aiProviderSelect').value;
+      document.getElementById('aiSearchResult').classList.remove('hidden');
+      document.getElementById('aiSearchMeta').textContent = `Querying ${provider.toUpperCase()}...`;
+      document.getElementById('aiSearchAnswer').textContent = 'Thinking...';
+
+      try {
+        const data = await postJson('/ai-search', {
+          query,
+          provider,
+          model: provider === 'ollama' ? document.getElementById('ollamaModelInput').value.trim() : 'gemini-2.5-flash',
+          ollama_url: document.getElementById('ollamaUrlInput').value.trim(),
+          history: aiSearchHistory
+        });
+        const ans = data.answer || data.detail || 'No response returned.';
+        document.getElementById('aiSearchMeta').textContent = `${(data.provider || provider).toUpperCase()} (${data.model || ''}) — ${query}`;
+        document.getElementById('aiSearchAnswer').textContent = ans;
+        aiSearchHistory.push({ role: 'user', content: query }, { role: 'assistant', content: ans });
+      } catch (e) {
+        document.getElementById('aiSearchMeta').textContent = 'AI Search Error';
+        document.getElementById('aiSearchAnswer').textContent = e.message;
+      }
+    }
+
+    async function sendChat() {
+      const input = document.getElementById('chatInput');
+      const query = input.value.trim();
+      if (!query) return;
+      input.value = '';
+      const box = document.getElementById('chatMessages');
+      box.innerHTML += `<div class="msg user">${query}</div>`;
+      try {
+        const data = await postJson('/respond', {
+          query,
+          session_id: activeSessionId,
+          user_id: currentUser.id,
+          github_mode: document.getElementById('githubModeToggle').checked
+        });
+        box.innerHTML += `<div class="msg ai">${data.response || data.detail || 'No response returned.'}</div>`;
+      } catch (e) {
+        box.innerHTML += `<div class="msg ai" style="color:#B91C1C;">Error: ${e.message}</div>`;
+      }
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function loadVectorDB() {
+      const scope = document.getElementById('dbScopeSelect')?.value || 'user';
+      const res = await fetch(`${apiBase()}/vector-db?user_id=${encodeURIComponent(currentUser.id)}&scope=${scope}`);
+      const data = await res.json();
+      document.getElementById('collectionStats').innerHTML = (data.collections || []).map(c => `
+        <div class="card" style="margin:0;">
+          <div style="font-size:11px;color:var(--text-muted);">Collection</div>
+          <div style="font-weight:700;font-size:12px;color:var(--primary);margin:3px 0;word-break:break-all;">${c.collection}</div>
+          <div style="font-size:12px;"><strong>${c.vectors_count}</strong> vectors • ${c.dimension}-d</div>
+        </div>
+      `).join('');
+      document.getElementById('vectorTableBody').innerHTML = (data.records || []).map(r => `
+        <tr><td>#${r.id}</td><td><code>${r.collection}</code></td><td>${r.source}</td><td><span class="tag">${(r.type || 'doc').toUpperCase()}</span></td><td>${r.snippet}...</td></tr>
+      `).join('') || '<tr><td colspan="5">No records yet.</td></tr>';
+    }
+  </script>
+</body>
+</html>

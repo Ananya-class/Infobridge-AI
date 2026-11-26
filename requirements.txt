@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+python-multipart
+google-genai
+qdrant-client
+langchain-core
+langchain-community
+langchain-text-splitters
+pypdf
+gitpython
+requests
+pydantic
