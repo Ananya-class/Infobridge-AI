@@ -1,4 +1,5 @@
 # InfoBridge AI — Personal Multimodal RAG & AI Search
+website: https://infobridge-ai.netlify.app/
 
 Personal multimodal Retrieval-Augmented Generation (RAG) and general AI search assistant built with FastAPI, Qdrant, LangChain, Gemini (`google-genai`), and Ollama.
 
